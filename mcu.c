@@ -10,6 +10,8 @@
 #include <linux/delay.h>
 #include <linux/usb.h>
 #include <linux/skbuff.h>
+//	patch - add module param
+#include <linux/moduleparam.h>
 
 #include "mt7601u.h"
 #include "dma.h"
@@ -20,6 +22,17 @@
 #define MCU_FW_URB_MAX_PAYLOAD		0x3800
 #define MCU_FW_URB_SIZE			(MCU_FW_URB_MAX_PAYLOAD + 12)
 #define MCU_RESP_URB_SIZE		1024
+
+/*
+	patch - module prm - vnd_reset
+	Some mt7601u devices are unable to
+	respond after vendor_reset is called,
+	therefore adding this option to turn off
+	reset. Usually the dongle loads OK if
+	reset is bypassed
+*/
+static int vnd_reset = 1;	//	reset by default
+module_param(vnd_reset,int,0660);
 
 static inline int firmware_running(struct mt7601u_dev *dev)
 {
@@ -446,7 +459,10 @@ static int mt7601u_load_firmware(struct mt7601u_dev *dev)
 	mt7601u_wr(dev, 0x94c, 0);
 	mt7601u_wr(dev, MT_FCE_PSE_CTRL, 0);
 
-	//mt7601u_vendor_reset(dev);
+	//	patch
+	if ( vnd_reset == 1 ){
+		mt7601u_vendor_reset(dev);
+	}
 	msleep(5);
 
 	mt7601u_wr(dev, 0xa44, 0);
